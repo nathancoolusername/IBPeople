@@ -25,7 +25,7 @@ async function requireAdmin() {
 }
 
 export type EntitlementPlan = "beta" | "trial" | "monthly" | "until_exams" | "one_year" | "two_year" | "unlimited";
-export type EntitlementSource = "beta" | "code" | "points" | "lemon_squeezy" | "admin" | "referral" | "stripe";
+export type EntitlementSource = "beta" | "code" | "points" | "lemon_squeezy" | "admin" | "referral" | "stripe" | "ambassador";
 export type EntitlementStatus = "active" | "scheduled" | "ended";
 
 export type AdminEntitlementRow = {

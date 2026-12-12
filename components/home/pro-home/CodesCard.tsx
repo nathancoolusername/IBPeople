@@ -26,7 +26,7 @@ export function CodesCard({ stats }: { stats: SharingStats | null }) {
             id="home-code"
             name="c"
             required
-            minLength={5}
+            minLength={3}
             maxLength={20}
             autoComplete="off"
             autoCapitalize="characters"

@@ -35,6 +35,7 @@ const SOURCE_LABEL: Record<AdminEntitlementRow["source"], string> = {
   admin: "Admin",
   referral: "Referral week",
   stripe: "Stripe",
+  ambassador: "Ambassador",
 };
 const DAY_CHOICES = [7, 30, 90, 365];
 

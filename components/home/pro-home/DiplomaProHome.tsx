@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { ProNudge } from "@/components/pro/ProNudge";
 import { CalendarDays, Dumbbell } from "lucide-react";
@@ -22,6 +23,7 @@ import { GamesCard } from "./GamesCard";
 import { RankCard } from "@/components/leaderboard/RankCard";
 import { MidnightPromo } from "./MidnightPromo";
 import { CodesCard } from "./CodesCard";
+import { AmbassadorHomeCard } from "./AmbassadorHomeCard";
 import { HomeNudge } from "./HomeNudge";
 import { OnboardingGate } from "@/components/onboarding/OnboardingGate";
 
@@ -118,6 +120,10 @@ export async function DiplomaProHome({
         {standing && <RankCard standing={standing} />}
 
         <SquadsCard squads={squads} />
+
+        <Suspense fallback={null}>
+          <AmbassadorHomeCard />
+        </Suspense>
 
         <CodesCard stats={sharing} />
 

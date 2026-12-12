@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, CalendarCheck, CalendarRange, CheckCircle2, Crown, Play } from "lucide-react";
-import { formatCode, lookalikes, normalizeCode, REDEEM_MESSAGES, type HubSetChoice as Choice, type HubSetPreview, type RedeemResult } from "@/lib/codes";
+import { AlertCircle, BadgeCheck, CalendarCheck, CalendarRange, CheckCircle2, Crown, Play } from "lucide-react";
+import { formatCode, lookalikes, normalizeCode, REDEEM_MESSAGES, type HubSetChoice as Choice, type HubSetPreview, type CodeBoxResult } from "@/lib/codes";
 import { HubSetChoice } from "./HubSetChoice";
 import { links } from "@/lib/practice/links";
-import { redeemCodeAction } from "@/app/codes/actions";
+import { isAmbassadorCodeAction, redeemAnyCodeAction } from "@/app/codes/actions";
 import { Spinner } from "@/components/spinner";
 
 const primaryBtn =
@@ -23,17 +23,19 @@ function longDate(iso: string): string {
 export function RedeemBox({ initialCode = "" }: { initialCode?: string }) {
   const router = useRouter();
   const [value, setValue] = useState(() => formatCode(initialCode));
-  const [result, setResult] = useState<RedeemResult | null>(null);
+  const [result, setResult] = useState<CodeBoxResult | null>(null);
   // A Hub set waiting for "keep the dates" or "start on…": nothing used yet.
   const [hubSet, setHubSet] = useState<{ code: string; preview: HubSetPreview; error: string | null } | null>(null);
   const [busy, start] = useTransition();
 
   const code = normalizeCode(value);
-  const bad = lookalikes(value);
-  // 4 characters is a Deadline room: Redeem takes you to it.
-  const canSubmit = code.length >= 4 && bad.length === 0 && !busy;
+  // Ambassador codes can use any letter (e.g. OLIVIA), so lookalikes only
+  // explain a code that wasn't found; they don't stop you trying.
+  const bad = result && !result.ok && result.reason === "not_found" ? lookalikes(value) : [];
+  // 3 is the shortest ambassador code; 4 characters is a Deadline room unless it's an ambassador's.
+  const canSubmit = code.length >= 3 && !busy;
 
-  const finish = (r: RedeemResult) => {
+  const finish = (r: CodeBoxResult) => {
     setResult(r);
     if (r.ok) {
       setValue("");
@@ -43,10 +45,10 @@ export function RedeemBox({ initialCode = "" }: { initialCode?: string }) {
 
   const redeem = () => {
     if (!canSubmit) return;
-    if (code.length === 4) return router.push(`/play/deadline/${code}?via=code`);
     setHubSet(null);
     start(async () => {
-      const r = await redeemCodeAction(code);
+      if (code.length === 4 && !(await isAmbassadorCodeAction(code))) return router.push(`/play/deadline/${code}?via=code`);
+      const r = await redeemAnyCodeAction(code);
       if (!r.ok && r.reason === "needs_choice") {
         setResult(null);
         setHubSet({ code, preview: r.preview, error: null });
@@ -59,7 +61,7 @@ export function RedeemBox({ initialCode = "" }: { initialCode?: string }) {
   const redeemHubSet = (choice: Choice) => {
     if (!hubSet) return;
     start(async () => {
-      const r = await redeemCodeAction(hubSet.code, choice);
+      const r = await redeemAnyCodeAction(hubSet.code, choice);
       if (!r.ok && (r.reason === "bad_date" || r.reason === "needs_choice")) {
         setHubSet({ ...hubSet, error: r.reason === "bad_date" ? r.message : "Choose how to add it." });
         return;
@@ -78,7 +80,7 @@ export function RedeemBox({ initialCode = "" }: { initialCode?: string }) {
         <h2 id="redeem-title" className="font-serif font-bold text-headline-md text-on-surface">
           Enter a code
         </h2>
-        <p className="text-body-md text-on-surface-variant">For a set, Hub item or Hub set a friend shared, or a DiplomaPro code.</p>
+        <p className="text-body-md text-on-surface-variant">For a set, Hub item or Hub set a friend shared, a DiplomaPro code, or an ambassador’s code.</p>
       </div>
 
       <form
@@ -106,7 +108,7 @@ export function RedeemBox({ initialCode = "" }: { initialCode?: string }) {
           autoCapitalize="characters"
           spellCheck={false}
           placeholder="ABCDE"
-          aria-invalid={bad.length > 0 || (result !== null && !result.ok)}
+          aria-invalid={result !== null && !result.ok}
           aria-describedby="redeem-help"
           className="flex-1 min-w-0 rounded-xl border-2 border-outline-variant focus:border-primary focus:outline-none bg-surface px-lg py-md font-mono text-headline-md md:text-headline-lg font-bold tracking-[0.25em] text-on-surface uppercase placeholder:text-outline/60"
         />
@@ -119,7 +121,7 @@ export function RedeemBox({ initialCode = "" }: { initialCode?: string }) {
       <div id="redeem-help" aria-live="polite">
         {bad.length > 0 ? (
           <p className="text-label-md text-error">
-            {`Codes never use ${bad.join(", ")} (they're too easy to mix up). Check you've copied it exactly.`}
+            {`That code doesn't exist. Shared codes never use ${bad.join(", ")} (they're too easy to mix up), so check you've copied it exactly.`}
           </p>
         ) : hubSet ? (
           <HubSetChoice preview={hubSet.preview} busy={busy} error={hubSet.error} onConfirm={redeemHubSet} onCancel={() => setHubSet(null)} />
@@ -134,7 +136,7 @@ export function RedeemBox({ initialCode = "" }: { initialCode?: string }) {
 }
 
 /** One redeem result: the message for a failure, or what the code gave and where to go next. */
-export function Outcome({ result, code }: { result: RedeemResult; /** The code tried: a 6-character one might be a squad's. */ code?: string }) {
+export function Outcome({ result, code }: { result: CodeBoxResult; /** The code tried: a 6-character one might be a squad's. */ code?: string }) {
   if (!result.ok) {
     // needs_choice is handled by HubSetChoice; bad_date only happens there.
     const m =
@@ -210,6 +212,24 @@ export function Outcome({ result, code }: { result: RedeemResult; /** The code t
         result.shiftDays === 0 ? <>With the dates from the shared plan.</> : <>Moved to start on {longDate(result.firstStart)}.</>,
         <Link href={links.hub()} className={secondaryBtn}>
           See them on the Hub
+        </Link>,
+      );
+    case "ambassador":
+      return shell(
+        <BadgeCheck size={20} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />,
+        <>Thanks to {result.name}, you&apos;ve got an extra coursework review</>,
+        <>Use it on an IA, EE or TOK draft. {result.name} is a DiplomaHub ambassador.</>,
+        <Link href="/review" className={primaryBtn}>
+          Go to Coursework review
+        </Link>,
+      );
+    case "invite":
+      return shell(
+        <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />,
+        <>Done: your friend has been thanked</>,
+        <>They get a free coursework review for bringing you to DiplomaHub.</>,
+        <Link href="/review" className={secondaryBtn}>
+          See Coursework review
         </Link>,
       );
     case "pro_trial":

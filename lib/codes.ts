@@ -14,7 +14,12 @@ export type RedeemFailReason =
   | "already_redeemed"
   | "own_code"
   | "not_available"
-  | "already_unlimited";
+  | "already_unlimited"
+  | "ambassador_taken"
+  | "own_ambassador_code"
+  | "invite_taken"
+  | "invite_too_late"
+  | "own_invite_code";
 
 export type RedeemResult =
   /** own: the student's own set's code (printed on its PDF): nothing is copied, it opens for marking. */
@@ -28,6 +33,18 @@ export type RedeemResult =
   /** The start date picked for a Hub set wasn't usable (nothing was used). */
   | { ok: false; reason: "bad_date"; message: string }
   | { ok: false; reason: RedeemFailReason };
+
+/**
+ * The big box on /codes also takes codes that aren't in share_codes: an
+ * ambassador's code (lib/ambassadors.ts) and a friend's invite code
+ * (lib/review/free.ts).
+ */
+export type CodeBoxResult =
+  | RedeemResult
+  /** They're thanked; the student gets an extra coursework review. */
+  | { ok: true; type: "ambassador"; name: string }
+  /** The friend gets their free review. */
+  | { ok: true; type: "invite" };
 
 export type HubSetPreview = { name: string; count: number; firstStart: string; lastEnd: string };
 
@@ -67,6 +84,11 @@ export const REDEEM_MESSAGES: Record<RedeemFailReason, { title: string; body: st
   rate_limited: { title: "Too many tries", body: "You've entered 10 codes that didn't work in the last hour. Try again later." },
   not_available: { title: "Not available yet", body: "School codes are coming soon." },
   already_unlimited: { title: "You already have unlimited Pro", body: "Keep the code for someone else." },
+  ambassador_taken: { title: "An ambassador already brought you in", body: "Each account can thank one ambassador, and yours already has." },
+  own_ambassador_code: { title: "That's your ambassador code", body: "Share it: whoever uses it gets an extra coursework review." },
+  invite_taken: { title: "A friend already brought you in", body: "Each account can thank one friend, and yours already has." },
+  invite_too_late: { title: "Too late for this invite code", body: "A friend's invite code works in your first 7 days on DiplomaHub." },
+  own_invite_code: { title: "That's your own invite code", body: "Send it to a friend: they sign up with it and you get a free review." },
 };
 
 export const CODE_TYPE_INFO: Record<Exclude<CodeType, "school">, { label: string; length: number; body: string }> = {

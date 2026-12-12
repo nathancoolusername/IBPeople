@@ -5,6 +5,8 @@ import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { checkRateLimit } from "@/app/lib/ratelimit";
 import type { ActionResult } from "@/app/lib/types";
 import { INVITE_CLAIM_DAYS, canClaimInvite, parseInviteCode, recordInvite } from "@/lib/review/free";
+import { ambassadorForCode, hasAmbassador, recordAmbassadorReferral } from "@/lib/ambassadors";
+import { createAdminClient } from "@/app/lib/supabase/admin";
 
 /**
  * A new student typing in the friend's code they didn't use at sign-up (they
@@ -18,7 +20,20 @@ export async function redeemInviteCode(formData: FormData): Promise<ActionResult
   if (!limit.allowed) return { success: false, error: limit.error };
 
   const code = parseInviteCode(formData.get("code"));
-  if (!code) return { success: false, error: "An invite code is 8 letters and numbers, like K7QM2XPA." };
+  if (!code) return { success: false, error: "That doesn't look like a code. A friend's invite code is 8 letters and numbers, like K7QM2XPA." };
+
+  // An ambassador's code works any time, once per account.
+  if (await ambassadorForCode(code)) {
+    if (await hasAmbassador(uid)) return { success: false, error: "An ambassador has already been thanked for your account." };
+    const { data: me } = await createAdminClient().from("users").select("created_at").eq("id", uid).maybeSingle();
+    const isNew = !!me && Date.now() - new Date(me.created_at as string).getTime() < INVITE_CLAIM_DAYS * 86_400_000;
+    const r = await recordAmbassadorReferral(uid, code, "code", isNew);
+    if (r === "self") return { success: false, error: "That's your own code. Send it to a friend instead." };
+    if (r === "already") return { success: false, error: "An ambassador has already been thanked for your account." };
+    if (r !== "ok") return { success: false, error: "Something went wrong. Try again in a minute." };
+    revalidatePath("/review");
+    return { success: true, data: null };
+  }
   if (!(await canClaimInvite(uid))) {
     return { success: false, error: `Invite codes only work in your first ${INVITE_CLAIM_DAYS} days, and once per account.` };
   }

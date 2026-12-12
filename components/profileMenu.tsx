@@ -12,6 +12,7 @@ export default function ProfileDropdown({
   sign_out,
   id,
   isAdmin,
+  isAmbassador,
 }: {
   display_name: string;
   id: string;
@@ -19,6 +20,8 @@ export default function ProfileDropdown({
   is_pro: boolean;
   sign_out: () => void;
   isAdmin?: boolean;
+  /** A current ambassador: links to their ambassador page. */
+  isAmbassador?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -75,6 +78,11 @@ export default function ProfileDropdown({
           <Link href="/leaderboard" onClick={() => setIsOpen(false)} className="sm:hidden block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
             Leaderboard · {points} pts
           </Link>
+          {isAmbassador && (
+            <Link href="/ambassador" onClick={() => setIsOpen(false)} className="block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
+              Ambassador page
+            </Link>
+          )}
           <Link href="/codes" onClick={() => setIsOpen(false)} className="block px-md py-sm text-body-lg transition-colors hover:bg-surface-container text-primary font-serif">
             Codes
           </Link>

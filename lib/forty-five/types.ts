@@ -44,8 +44,8 @@ export type HintResponse =
   | { ok: true; hint: PublicHint; play: PlayView }
   | { ok: false; reason: "no_hint" | "finished" | "stale" | "no_puzzle" | "rate_limited" | "invalid" | "error"; play?: PlayView };
 
-export type BoardRow = { rank: number; name: string; isMe: boolean; score: number; seconds: number; isPro?: boolean };
-export type AllTimeRow = { rank: number; name: string; isMe: boolean; total: number; games: number; average: number; isPro?: boolean };
+export type BoardRow = { rank: number; name: string; isMe: boolean; score: number; seconds: number; isPro?: boolean; isAmbassador?: boolean };
+export type AllTimeRow = { rank: number; name: string; isMe: boolean; total: number; games: number; average: number; isPro?: boolean; isAmbassador?: boolean };
 
 export type MyStats = {
   played: number;

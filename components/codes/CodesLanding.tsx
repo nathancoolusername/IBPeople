@@ -2,9 +2,12 @@ import Link from "next/link";
 import { Ticket } from "lucide-react";
 import { formatCode } from "@/lib/codes";
 import { ShareableTypes } from "./ShareableTypes";
+import { OtherCodes } from "./OtherCodes";
 
 /**
  * /codes for signed-out visitors: usually a friend who opened a shared link.
+ * (Ambassador and invite codes never get here: app/codes/page.tsx sends them
+ * to their own sign-up links. 4- and 6-character codes go to Deadline/squads.)
  * Says what they've been sent and gets them signed up with the code kept.
  * It never looks the code up (a guessed code reveals nothing).
  */
@@ -21,7 +24,7 @@ export function CodesLanding({ code }: { code: string }) {
           {code ? "You've been sent a code" : "Codes"}
         </span>
         <h1 className="font-serif font-bold text-headline-lg md:text-display-lg text-on-surface">
-          {code ? "Someone shared something with you" : "Share sets and study plans with one code"}
+          {code ? "Someone shared something with you" : "One box for every code"}
         </h1>
         {code && (
           <p className="font-mono font-bold tracking-[0.2em] text-headline-lg text-primary break-all" aria-label={`Code ${code.split("").join(" ")}`}>
@@ -31,7 +34,7 @@ export function CodesLanding({ code }: { code: string }) {
         <p className="text-body-lg text-on-surface-variant max-w-[60ch]">
           {code
             ? "It could be a practice set, a Hub deadline or a whole revision plan. Make a free DiplomaHub account (or log in) and it's added to yours. The code stays filled in."
-            : "Students share practice sets, Hub items and whole revision plans with a short code. Sign in to redeem one or share your own."}
+            : "Practice sets, Hub deadlines and revision plans from friends, a friend's or an ambassador's code for a free IA, EE or TOK review, squads and Deadline rooms: they all go in the same box. Sign up or log in to use one, or to share your own."}
         </p>
         <div className="flex flex-wrap gap-sm pt-xs">
           <Link href={signup} className="rounded-lg bg-primary text-on-primary px-lg py-sm text-label-lg font-semibold hover:bg-primary/90">
@@ -48,6 +51,13 @@ export function CodesLanding({ code }: { code: string }) {
           What can be shared
         </h2>
         <ShareableTypes />
+      </section>
+
+      <section className="flex flex-col gap-md" aria-labelledby="other-codes">
+        <h2 id="other-codes" className="font-serif font-bold text-headline-md text-on-surface">
+          Other codes that work here
+        </h2>
+        <OtherCodes />
       </section>
     </div>
   );

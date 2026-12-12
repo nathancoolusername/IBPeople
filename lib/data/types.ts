@@ -335,6 +335,8 @@ export type LeaderboardRow = {
   userId?: string;
   /** Shows the Pro tag (public_profiles.is_pro). */
   isPro?: boolean;
+  /** Shows the Ambassador tag (public_ambassadors). */
+  isAmbassador?: boolean;
 };
 export type LeaderboardPage = { total: number; rows: LeaderboardRow[] };
 export type LeaderboardStanding = { period: LeaderboardPeriod; points: number; rank: number | null; total: number; hidden: boolean };

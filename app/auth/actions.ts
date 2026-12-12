@@ -12,7 +12,7 @@ import { isSafeNext } from "../lib/isSafeNext";
 import type { ActionResult } from "../lib/types";
 import { cancelSignup } from "@/lib/stripe/signup";
 import { nameProblem } from "@/lib/names";
-import { INVITE_COOKIE, INVITE_COOKIE_MAX_AGE, inviterFor, parseInviteCode, recordInviteFromCookie } from "@/lib/review/free";
+import { INVITE_COOKIE, INVITE_COOKIE_MAX_AGE, codeExists, parseInviteCode, recordInviteFromCookie } from "@/lib/review/free";
 
 const IB_YEAR_OPTIONS = ["MYP", "Pre-IB", "DP1", "DP2", "Alumni", "Educator"];
 
@@ -44,8 +44,8 @@ export async function signUp(
   // if it's there it has to be a real one, before any account is made.
   const rawInvite = String(formData.get("invite_code") ?? "").trim();
   const inviteCode = parseInviteCode(rawInvite);
-  if (rawInvite && (!inviteCode || !(await inviterFor(inviteCode)))) {
-    return { success: false, error: "That invite code doesn't exist. Check it with your friend, or leave it empty." };
+  if (rawInvite && (!inviteCode || !(await codeExists(inviteCode)))) {
+    return { success: false, error: "That code doesn't exist. Check it with whoever gave it to you, or leave it empty." };
   }
 
   const email = formData.get("email") as string;
@@ -124,7 +124,15 @@ export async function signInWithGoogle(formData: FormData) {
 
   // A friend's invite code from the sign-up page: the callback credits it if
   // Google makes a new account (same cookie as the /invite/<code> link).
-  const inviteCode = parseInviteCode(formData.get("invite_code"));
+  // A mistyped code goes back to sign-up with the same message the email
+  // form gives, rather than vanishing on the way to Google.
+  const rawInvite = String(formData.get("invite_code") ?? "").trim();
+  const inviteCode = parseInviteCode(rawInvite);
+  if (rawInvite && (!inviteCode || !(await codeExists(inviteCode)))) {
+    const back = new URLSearchParams({ i: rawInvite.slice(0, 40), code_error: "1" });
+    if (safeNext) back.set("next", safeNext);
+    redirect(`/signup?${back}`);
+  }
   if (inviteCode) {
     (await cookies()).set(INVITE_COOKIE, inviteCode, {
       httpOnly: true,

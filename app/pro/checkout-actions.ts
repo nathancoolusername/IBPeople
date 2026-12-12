@@ -3,6 +3,8 @@
 import { cookies } from "next/headers";
 import { getCurrentUser } from "@/app/lib/get-current-user";
 import { REF_COOKIE, cleanRef } from "@/lib/ref";
+import { INVITE_COOKIE } from "@/lib/review/free";
+import { ambassadorForCode, parseAmbassadorCode } from "@/lib/ambassadors";
 import { checkRateLimit } from "@/app/lib/ratelimit";
 import { campaignOpen, monthsUntilExams, type SignupPlan } from "@/lib/campaign";
 import { PRO_COMING_SOON } from "@/lib/plans";
@@ -43,8 +45,20 @@ export async function startSetupAction(input: { plan: SignupPlan; examSessionId:
 
     const customer = await stripeCustomerFor(user.id, user.email ?? null);
     // Which link brought them (?ref=…, remembered in a cookie): logged when the sign-up completes.
-    const ref = cleanRef((await cookies()).get(REF_COOKIE)?.value);
-    const metadata = { purpose: "pro_signup", user_id: user.id, plan: input.plan, ...(examSessionId ? { exam_session_id: examSessionId } : {}), ...(ref ? { ref } : {}) };
+    const jar = await cookies();
+    const ref = cleanRef(jar.get(REF_COOKIE)?.value);
+    // An ambassador's code (their /a/ link, or typed on this page): credited when the card is saved (fulfilSetup).
+    const ambCode = parseAmbassadorCode(jar.get(INVITE_COOKIE)?.value);
+    const ambassador = ambCode ? await ambassadorForCode(ambCode) : null;
+    const amb = ambassador && ambassador.userId !== user.id ? ambCode : null;
+    const metadata = {
+      purpose: "pro_signup",
+      user_id: user.id,
+      plan: input.plan,
+      ...(examSessionId ? { exam_session_id: examSessionId } : {}),
+      ...(ref ? { ref } : {}),
+      ...(amb ? { amb } : {}),
+    };
     const intent = await stripe().setupIntents.create({
       customer,
       usage: "off_session",

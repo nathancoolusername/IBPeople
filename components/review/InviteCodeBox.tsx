@@ -29,7 +29,7 @@ export function InviteCodeBox() {
   if (done) {
     return (
       <p className="rounded-2xl bg-primary/10 px-lg py-md text-body-md text-on-surface inline-flex items-center gap-sm">
-        <Check size={18} className="text-primary shrink-0" aria-hidden="true" /> Done. Your friend has their free review.
+        <Check size={18} className="text-primary shrink-0" aria-hidden="true" /> Done. Whoever invited you has been thanked.
       </p>
     );
   }
@@ -41,12 +41,12 @@ export function InviteCodeBox() {
           <Ticket size={18} />
         </span>
         <div className="flex flex-col gap-xs min-w-0">
-          <h2 className="font-semibold text-on-surface">Did a friend invite you?</h2>
-          <p className="text-body-md text-on-surface-variant">Enter their invite code and they get a free coursework review for bringing you.</p>
+          <h2 className="font-semibold text-on-surface">Did a friend or an ambassador invite you?</h2>
+          <p className="text-body-md text-on-surface-variant">Enter their code. A friend gets a free coursework review for bringing you; an ambassador&apos;s code gives you an extra review.</p>
         </div>
       </div>
       <form action={submit} className="flex flex-wrap items-center gap-sm">
-        <label htmlFor="friend-invite-code" className="sr-only">Friend&apos;s invite code</label>
+        <label htmlFor="friend-invite-code" className="sr-only">Invite or ambassador code</label>
         <input
           id="friend-invite-code"
           name="code"
@@ -55,7 +55,7 @@ export function InviteCodeBox() {
           autoCapitalize="characters"
           autoComplete="off"
           spellCheck={false}
-          placeholder="e.g. K7QM2XPA"
+          placeholder="e.g. K7QM2XPA or SARAH"
           className="min-w-0 flex-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-md py-xs text-label-md uppercase tracking-wider text-on-surface"
         />
         <button

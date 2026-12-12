@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createAdminClient } from "@/app/lib/supabase/admin";
+import { getAmbassadorIds } from "@/lib/ambassadors";
 import { proBadgeIds } from "@/lib/pro-badges";
 import { ALL_CODES, HARD_CODES } from "./countries.ts";
 import { FLAGS, type FreeMode, type Mode } from "./config.ts";
@@ -162,7 +163,8 @@ type ScoreRow = { user_id: string; display_name: string; correct: number; total:
 async function toRows(rows: ScoreRow[], offset: number, meId: string | null): Promise<BoardRow[]> {
   const ranks = rankRows(rows, offset, (a, b) => a.correct === b.correct && a.seconds === b.seconds);
   const pro = await proBadgeIds(rows.map((r) => r.user_id));
-  return rows.map((r, i) => ({ rank: ranks[i], name: r.display_name, isMe: r.user_id === meId, correct: r.correct, total: r.total, seconds: r.seconds, isPro: pro.has(r.user_id) }));
+  const amb = await getAmbassadorIds();
+  return rows.map((r, i) => ({ rank: ranks[i], name: r.display_name, isMe: r.user_id === meId, correct: r.correct, total: r.total, seconds: r.seconds, isPro: pro.has(r.user_id), isAmbassador: amb.has(r.user_id) }));
 }
 
 export async function getDailyBoard(day: string, limit: number, offset: number, meId: string | null): Promise<{ total: number; rows: BoardRow[] }> {
