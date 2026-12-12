@@ -1,4 +1,4 @@
-import { BadgeCheck, BarChart3, TrendingUp, Bot, Compass, Crown, FileCheck2, Grid3x3, LayoutDashboard, MessageSquare, Route, ShieldCheck, Timer, UserPlus, Users, UsersRound, type LucideIcon } from "lucide-react";
+import { Activity, BadgeCheck, BarChart3, TrendingUp, Bot, Compass, Crown, FileCheck2, Grid3x3, LayoutDashboard, MessageSquare, Route, ShieldCheck, Timer, UserPlus, Users, UsersRound, type LucideIcon } from "lucide-react";
 
 // Every admin page, grouped as the tab bar shows them. The quick-jump box
 // (⌘K) also offers the sub-pages.
@@ -11,6 +11,7 @@ export const ADMIN_GROUPS: { label: string; tabs: AdminTab[] }[] = [
     tabs: [
       { href: "/admin", label: "Overview", Icon: LayoutDashboard, exact: true, keywords: "home dashboard users active" },
       { href: "/admin/progress", label: "Progress", Icon: TrendingUp, keywords: "how is it going trends growth week pulse" },
+      { href: "/admin/activity", label: "Activity", Icon: Activity, keywords: "who active usage people what used practice hub timeline" },
     ],
   },
   {
