@@ -4,6 +4,7 @@ import { randomInt } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { resolveOrigin } from "@/app/lib/resolveOrigin";
 import { createAdminClient } from "@/app/lib/supabase/admin";
+import { AMB_CODE_RE, ambassadorForCode, recordAmbassadorReferral } from "@/lib/ambassadors";
 
 // Free coursework reviews (migration 20270105120000): one for everyone, plus
 // one for each friend who signs up with your invite link (up to 3). They all
@@ -34,16 +35,22 @@ export type FreeReviews = {
   friends: number;
   /** Most friends that earn a review. */
   inviteMax: number;
-  /** False once the site-wide budget is spent. */
+  /** False once the site-wide budget is spent and no ambassador review is left. */
   open: boolean;
+  /** Extra reviews from an ambassador (theirs, or the ambassador bonus); not limited by the budget. */
+  extra: number;
 };
 
 /** Null until the migration has run. */
 export async function getFreeReviews(uid: string): Promise<FreeReviews | null> {
   const { data, error } = await createAdminClient().rpc("dp_free_review_status", { p_user: uid, p_budget_usd: freeBudgetUsd() });
   if (error || !data) return null;
-  const r = data as { left: number; welcome: number; friends: number; invite_max: number; open: boolean };
-  return { left: r.left, welcome: r.welcome, friends: r.friends, inviteMax: r.invite_max, open: r.open };
+  const r = data as { left: number; welcome: number; friends: number; invite_max: number; open: boolean; extra?: number };
+  const extra = r.extra ?? 0;
+  // Once the budget is spent only the ambassador reviews are left to use.
+  return r.open
+    ? { left: r.left, welcome: r.welcome, friends: r.friends, inviteMax: r.invite_max, open: true, extra }
+    : { left: extra, welcome: 0, friends: r.friends, inviteMax: r.invite_max, open: extra > 0, extra };
 }
 
 /** A free review can start right now. */
@@ -77,16 +84,24 @@ export async function getInviteCode(uid: string): Promise<string | null> {
 }
 
 /**
- * A code as a student might type or paste it: "K7QM 2XPA", "k7qm-2xpa" or the
- * whole invite link. Null if there's no 8-character code in it.
+ * A code as a student might type or paste it: "K7QM 2XPA", "k7qm-2xpa", the
+ * whole invite link, or an ambassador's code ("SARAH", /a/sarah). Null if it
+ * can't be either.
  */
 export function parseInviteCode(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   let s = raw.trim().toLowerCase();
   const at = s.lastIndexOf("/invite/");
   if (at >= 0) s = s.slice(at + "/invite/".length);
+  const amb = s.lastIndexOf("/a/");
+  if (amb >= 0) s = s.slice(amb + 3);
   s = s.replace(/[^a-z0-9]/g, "");
-  return INVITE_CODE_RE.test(s) ? s : null;
+  return INVITE_CODE_RE.test(s) || AMB_CODE_RE.test(s) ? s : null;
+}
+
+/** A friend's invite code or a current ambassador's code. */
+export async function codeExists(code: string): Promise<boolean> {
+  return !!(await ambassadorForCode(code)) || (INVITE_CODE_RE.test(code) && !!(await inviterFor(code)));
 }
 
 /** The student whose invite code this is, or null. */
@@ -103,8 +118,11 @@ export type InviteResult = "ok" | "unknown" | "self" | "already" | "error";
  * a first Google sign-in, or a code typed in during the first week); one
  * inviter per account, never yourself. Never throws: sign-up must never fail here.
  */
-export async function recordInvite(inviteeId: string, code: string | undefined | null): Promise<InviteResult> {
-  if (!code || !INVITE_CODE_RE.test(code)) return "unknown";
+export async function recordInvite(inviteeId: string, code: string | undefined | null, via: "link" | "code" = "link"): Promise<InviteResult> {
+  if (!code) return "unknown";
+  // An ambassador's code: the student gets an extra review, the ambassador the credit.
+  if (AMB_CODE_RE.test(code) && (await ambassadorForCode(code))) return recordAmbassadorReferral(inviteeId, code, via, true);
+  if (!INVITE_CODE_RE.test(code)) return "unknown";
   try {
     const inviterId = await inviterFor(code);
     if (!inviterId) return "unknown";
@@ -131,7 +149,7 @@ export async function recordInvite(inviteeId: string, code: string | undefined |
 export async function recordInviteFromCookie(inviteeId: string, typed?: string | null): Promise<void> {
   const jar = await cookies();
   const code = typed ?? jar.get(INVITE_COOKIE)?.value;
-  if (code) await recordInvite(inviteeId, code);
+  if (code) await recordInvite(inviteeId, code, typed ? "code" : "link");
   if (jar.get(INVITE_COOKIE)) jar.delete(INVITE_COOKIE);
 }
 

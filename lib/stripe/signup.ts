@@ -3,6 +3,7 @@ import "server-only";
 import type Stripe from "stripe";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { CAMPAIGN_ENDS_AT, trialEndsAt, type SignupPlan } from "@/lib/campaign";
+import { recordAmbassadorReferral } from "@/lib/ambassadors";
 import { logRefEvent } from "@/lib/data/supabase/ref-events";
 import { stripe } from "./server";
 
@@ -86,6 +87,8 @@ export async function fulfilSetup(intentOrId: string | Stripe.SetupIntent, expec
 
   // Which link brought them (set at checkout from the ?ref= cookie). Never throws.
   if (created && meta.ref) await logRefEvent({ ref: meta.ref, kind: "signup", userId });
+  // An ambassador's code from checkout: they're credited (if nobody was before) and the student gets an extra review. Never throws.
+  if (created && meta.amb) await recordAmbassadorReferral(userId, meta.amb, "pro", false);
 
   // The saved method becomes the customer's default, for the charge at campaign end.
   if (created) {

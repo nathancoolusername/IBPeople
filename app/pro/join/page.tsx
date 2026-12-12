@@ -13,6 +13,10 @@ import { ParentPitch } from "@/components/pro/ParentPitch";
 import { parentPayUrl } from "@/lib/stripe/parent-link";
 import { getExamSessions, getViewer } from "@/lib/data/supabase/viewer";
 import { getCurrentUser } from "@/app/lib/get-current-user";
+import { cookies } from "next/headers";
+import { AmbassadorCodeBox } from "@/components/pro/AmbassadorCodeBox";
+import { INVITE_COOKIE } from "@/lib/review/free";
+import { ambassadorForCode, hasAmbassador, parseAmbassadorCode } from "@/lib/ambassadors";
 
 export const metadata: Metadata = {
   title: "Join DiplomaPro",
@@ -60,6 +64,11 @@ export default async function JoinProPage({ searchParams }: { searchParams: Prom
   });
   const mySessionId = sessions.some((x) => x.id === viewer?.examSessionId) ? viewer!.examSessionId : null;
 
+  // Ambassador code: hidden once an ambassador already brought this student in.
+  const thanked = await hasAmbassador(uid).catch(() => true);
+  const ambCode = parseAmbassadorCode((await cookies()).get(INVITE_COOKIE)?.value);
+  const ambassador = !thanked && ambCode ? await ambassadorForCode(ambCode).catch(() => null) : null;
+
   return (
     <div className="w-full max-w-[1400px] mx-auto px-md md:px-lg xl:px-xl py-xl flex flex-col gap-lg">
       <div className="flex flex-col gap-xs">
@@ -70,6 +79,7 @@ export default async function JoinProPage({ searchParams }: { searchParams: Prom
       </div>
 
       <JoinCheckout price={tier.price} endDate={campaignEndLabel} sessions={sessions} mySessionId={mySessionId} email={user?.email ?? null} initialPlan={initialPlan} />
+      {!thanked && <AmbassadorCodeBox applied={ambassador && ambassador.userId !== uid ? ambassador.displayName : null} />}
       {payUrl && (
         <a href="#parents" className="self-center text-label-lg font-semibold text-primary hover:underline">
           No card of your own? Ask a parent to pay ↓

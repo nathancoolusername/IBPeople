@@ -10,7 +10,7 @@ import Button from "./button";
 import ProfileDropdown from "./profileMenu";
 import { NotificationBell } from "./notifications/NotificationBell";
 
-type NavUser = { id: string; display_name: string; points: number; is_pro: boolean };
+type NavUser = { id: string; display_name: string; points: number; is_pro: boolean; is_ambassador: boolean };
 
 // The name and points barely change between pages, and the points come from
 // my_leaderboard_standing, which adds up everyone's points to rank you. So
@@ -57,15 +57,17 @@ export function AuthNav() {
         return;
       }
       // Next to the profile: all-time practice points (the leaderboard's points).
-      const [{ data: profile }, standing] = await Promise.all([
+      const [{ data: profile }, standing, ambassador] = await Promise.all([
         supabase.from("users").select("display_name, is_pro, pro_expires_at").eq("id", userId).single(),
         supabase.rpc("my_leaderboard_standing", { p_period: "all" }),
+        // Migration 20270111120000; an error (before it runs) just hides the link.
+        supabase.rpc("my_ambassador_status"),
       ]);
       const points = (standing.data as { points?: number } | null)?.points ?? 0;
       // Your own badge shows while Pro is running (even if you hid it from others).
       const proUntil = profile?.pro_expires_at === "infinity" ? Infinity : profile?.pro_expires_at ? Date.parse(profile.pro_expires_at) : 0;
       const next = profile
-        ? { id: userId, display_name: profile.display_name, is_pro: !!profile.is_pro && proUntil > Date.now(), points }
+        ? { id: userId, display_name: profile.display_name, is_pro: !!profile.is_pro && proUntil > Date.now(), points, is_ambassador: ambassador.data === true }
         : null;
       navCache = next ? { user: next, at: Date.now() } : null;
       if (!cancelled) setUser(next);
@@ -97,6 +99,7 @@ export function AuthNav() {
         sign_out={signOut}
         id={user.id}
         isAdmin={isAdmin(user.id)}
+        isAmbassador={user.is_ambassador}
       />
     </div>
   );

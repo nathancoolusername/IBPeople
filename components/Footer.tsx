@@ -32,6 +32,13 @@ export default function Footer() {
               Got a code?
             </Link>
             <Link
+              href="/ambassadors"
+              prefetch={false}
+              className="text-on-surface-variant text-body-md hover:text-primary hover:underline"
+            >
+              Ambassadors
+            </Link>
+            <Link
               href="/roadmap"
               prefetch={false}
               className="text-on-surface-variant text-body-md hover:text-primary hover:underline"

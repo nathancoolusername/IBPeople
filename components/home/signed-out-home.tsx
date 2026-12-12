@@ -1,6 +1,7 @@
 import DeadlineTeaser from "./signed-out/DeadlineTeaser";
 import { FinalCta, Hero, LibrarySection, Loop, ProSection, Stats, StayOnTrack, TryIt } from "./system/sections";
 import { WrappedSection } from "./system/WrappedSection";
+import { AmbassadorsSection } from "./system/AmbassadorsSection";
 import { freeReviewsOpen } from "@/lib/review/free";
 
 // The signed-out homepage, led by practice (what students use most). Everything here is
@@ -20,6 +21,7 @@ export default async function SignedOutHome() {
       <StayOnTrack />
       <DeadlineTeaser />
       <WrappedSection />
+      <AmbassadorsSection />
       <FinalCta />
     </div>
   );

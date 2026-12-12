@@ -9,6 +9,7 @@ import { getSavedItems } from "@/app/lib/actions/saved-items";
 import { initialsFor } from "@/app/lib/initials";
 import { ShareButton } from "@/components/shareButton";
 import { DiplomaProBadge } from "@/components/DiplomaProBadge";
+import { getPublicAmbassadors } from "@/lib/ambassadors";
 import { getDeadlineStats, getPublicShareUses } from "@/lib/data";
 
 const months = [
@@ -33,7 +34,13 @@ export default async function ProfilePage({
 }) {
   const { userId } = await params;
   const result = await getPublicProfile(userId);
-  const [currentUserId, shareUses, deadline] = await Promise.all([getCurrentUserId(), getPublicShareUses(userId).catch(() => null), getDeadlineStats(userId)]);
+  const [currentUserId, shareUses, deadline, ambassadors] = await Promise.all([
+    getCurrentUserId(),
+    getPublicShareUses(userId).catch(() => null),
+    getDeadlineStats(userId),
+    getPublicAmbassadors().catch(() => []),
+  ]);
+  const ambassador = ambassadors.find((a) => a.userId === userId) ?? null;
   const isOwnProfile = currentUserId === userId;
   if (!result.success) notFound();
   const {
@@ -77,6 +84,15 @@ export default async function ProfilePage({
               </h1>
               {user.is_pro && (
                 <DiplomaProBadge className="text-on-primary-fixed-variant text-headline-lg self-center font-bold" />
+              )}
+              {ambassador && (
+                <Link
+                  href={currentUserId === userId ? "/ambassador" : "/ambassadors"}
+                  title={currentUserId === userId ? "Your ambassador page" : [ambassador.school, ambassador.country].filter(Boolean).join(", ") || "DiplomaHub ambassador"}
+                  className="self-center rounded-full bg-secondary-container text-on-secondary-container px-md py-xs text-label-lg font-bold hover:opacity-90"
+                >
+                  Ambassador
+                </Link>
               )}
             </div>
             <div className="flex flex-row flex-wrap gap-md justify-center md:justify-start">

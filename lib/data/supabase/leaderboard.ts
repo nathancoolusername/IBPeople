@@ -3,6 +3,7 @@ import "server-only";
 import type { LeaderboardPage, LeaderboardPeriod, LeaderboardStanding } from "@/lib/data/types";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { check, db, requireUserId, rpc } from "./client";
+import { getAmbassadorIds } from "@/lib/ambassadors";
 
 // Practice points (migration 15): every marked set earns 1 point per mark
 // plus 1 per 5 minutes practised (time capped per question). The leaderboard
@@ -16,6 +17,7 @@ export async function getLeaderboard(period: LeaderboardPeriod, page = 1, pageSi
     p_limit: pageSize,
     p_offset: (Math.max(1, page) - 1) * pageSize,
   });
+  const amb = await getAmbassadorIds();
   return {
     total: r.total ?? 0,
     rows: (r.rows ?? []).map((x) => ({
@@ -26,6 +28,7 @@ export async function getLeaderboard(period: LeaderboardPeriod, page = 1, pageSi
       isMe: !!x.is_me,
       userId: x.user_id,
       isPro: !!x.is_pro,
+      isAmbassador: !!x.user_id && amb.has(x.user_id),
     })),
   };
 }
@@ -69,13 +72,14 @@ export async function getContributionBoard(page = 1, pageSize = 20): Promise<Lea
   check(error);
   type Row = { id: string; display_name: string | null; avatar_url: string | null; points: number; is_pro: boolean | null };
   const rows = (data ?? []) as Row[];
+  const amb = await getAmbassadorIds();
   // Equal points share a rank (within the page; ties across a page break are rare and harmless).
   let rank = from;
   return {
     total: count ?? 0,
     rows: rows.map((r, i) => {
       if (i === 0 || r.points !== rows[i - 1].points) rank = from + i + 1;
-      return { rank, displayName: r.display_name || "Student", avatarUrl: r.avatar_url, points: r.points, isMe: r.id === me, userId: r.id, isPro: !!r.is_pro };
+      return { rank, displayName: r.display_name || "Student", avatarUrl: r.avatar_url, points: r.points, isMe: r.id === me, userId: r.id, isPro: !!r.is_pro, isAmbassador: amb.has(r.id) };
     }),
   };
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ProTag } from "@/components/shared/ProTag";
+import { AmbassadorTag } from "@/components/shared/AmbassadorTag";
 import { getCurrentUserId } from "@/app/lib/get-current-user";
 import { HideToggle } from "@/components/leaderboard/HideToggle";
 import { gameDay, sprintNumber } from "@/lib/flags/daily";
@@ -107,7 +108,7 @@ export async function FlagsBoard({ view, page, tabs, href }: { view: View; page:
               </span>
               <span className="flex-1 min-w-0 truncate text-body-md font-semibold text-on-surface">
                 {r.name}
-                {r.isPro && <ProTag />}
+                {r.isPro && <ProTag />}{r.isAmbassador && <AmbassadorTag />}
                 {r.isMe && <span className="ml-xs text-label-sm font-normal text-on-surface-variant">(you)</span>}
               </span>
               <span className="shrink-0 text-body-md font-semibold text-on-surface tabular-nums">
